@@ -1,5 +1,4 @@
 import { coutureCollections } from "@/lib/couture-collections";
-import { CatalogImage } from "@/components/catalog-image";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
 import { getProducts } from "@/lib/api";
