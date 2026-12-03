@@ -1,3 +1,4 @@
+import { coutureCollections } from "@/lib/couture-collections";
 import Image from "next/image";
 import Link from "next/link";
 import { ReadyToWearCarousel } from "@/components/ready-to-wear-carousel";
@@ -9,12 +10,12 @@ import { ProductSummary } from "@/lib/types";
 const COMING_SOON_MODE = process.env.NEXT_PUBLIC_COMING_SOON === "true";
 
 const READY_WEAR_CARDS = [
-  { slug: "abayas", labelEn: "Abayas", labelAr: "عبايات", labelEs: "Abayas", subtype: "abayas" },
+  { slug: "dresses", labelEn: "Dresses", labelAr: "فساتين", labelEs: "Vestidos", subtype: "dresses" },
   { slug: "jumpsuits", labelEn: "Jumpsuits", labelAr: "جمبسوت", labelEs: "Monos", subtype: "jumpsuits" },
   { slug: "sets", labelEn: "Sets", labelAr: "أطقم", labelEs: "Conjuntos", subtype: "sets" },
   { slug: "tops-and-blouses", labelEn: "Tops & Blouses", labelAr: "توبات وبلوزات", labelEs: "Tops y blusas", subtype: "tops-and-blouses" },
   { slug: "vests-and-blazers", labelEn: "Vests & Blazers", labelAr: "فيستات وبلايزر", labelEs: "Chalecos y blazers", subtype: "vests-and-blazers" },
-  { slug: "dresses", labelEn: "Dresses", labelAr: "فساتين", labelEs: "Vestidos", subtype: "dresses" },
+  { slug: "abayas", labelEn: "Abayas", labelAr: "عبايات", labelEs: "Abayas", subtype: "abayas" },
 ] as const;
 
 const READY_WEAR_SUBTYPE_TOKENS: Record<string, string[]> = {
@@ -115,6 +116,18 @@ export default async function Home() {
   const founderImageSrc =
     process.env.NEXT_PUBLIC_MAIE_FOUNDER_IMAGE ??
     "/maie-founder.jpg";
+  const coutureCards = coutureCollections.flatMap((card) => {
+    const cover = products.find((product) =>
+      product.mainImage && product.category?.toLowerCase().replaceAll(" ", "-") === card.slug,
+    );
+    if (!cover) return [];
+    return [{
+      slug: card.slug,
+      image: cover.mainImage,
+      label: locale === "ar" ? card.labelAr : locale === "es" ? card.labelEs : card.labelEn,
+      href: `/shop?category=${card.slug}`,
+    }];
+  });
   const readyWearCards = READY_WEAR_CARDS.map((card) => {
     const image =
       products.find((product) => {
@@ -158,8 +171,8 @@ export default async function Home() {
       </section>
 
       <ReadyToWearCarousel
-        title={t(locale, { en: "Shop Ready-to-Wear", ar: "تسوق الجاهز للارتداء", es: "Comprar listo para usar" })}
-        cards={readyWearCards}
+        title={t(locale, { en: "Shop the Collections", ar: "تسوّقي المجموعات", es: "Comprar por colección" })}
+        cards={[...coutureCards, ...readyWearCards]}
       />
 
       <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-10">

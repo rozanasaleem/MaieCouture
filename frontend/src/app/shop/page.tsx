@@ -1,3 +1,5 @@
+import { coutureCollections } from "@/lib/couture-collections";
+import { CatalogImage } from "@/components/catalog-image";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
 import { getProducts } from "@/lib/api";
@@ -46,12 +48,12 @@ type AccessoriesCard = {
 };
 
 const READY_WEAR_CARDS: ReadyWearCard[] = [
-  { slug: "abayas", labelEn: "Abayas", labelAr: "عبايات", labelEs: "Abayas", subtype: "abayas" },
+  { slug: "dresses", labelEn: "Dresses", labelAr: "فساتين", labelEs: "Vestidos", subtype: "dresses" },
   { slug: "jumpsuits", labelEn: "Jumpsuits", labelAr: "جمبسوت", labelEs: "Monos", subtype: "jumpsuits" },
   { slug: "sets", labelEn: "Sets", labelAr: "أطقم", labelEs: "Conjuntos", subtype: "sets" },
   { slug: "tops-and-blouses", labelEn: "Tops & Blouses", labelAr: "توبات وبلوزات", labelEs: "Tops y blusas", subtype: "tops-and-blouses" },
   { slug: "vests-and-blazers", labelEn: "Vests & Blazers", labelAr: "فيستات وبلايزر", labelEs: "Chalecos y blazers", subtype: "vests-and-blazers" },
-  { slug: "dresses", labelEn: "Dresses", labelAr: "فساتين", labelEs: "Vestidos", subtype: "dresses" },
+  { slug: "abayas", labelEn: "Abayas", labelAr: "عبايات", labelEs: "Abayas", subtype: "abayas" },
 ];
 
 const BRIDAL_CARDS: BridalCard[] = [
@@ -68,6 +70,7 @@ const ACCESSORIES_CARDS: AccessoriesCard[] = [
 ];
 
 const SHOP_HUB_CARDS: ShopHubCard[] = [
+  ...coutureCollections.map((card) => ({ ...card, category: card.slug })),
   {
     slug: "ready-to-wear",
     labelEn: "Ready to Wear",
