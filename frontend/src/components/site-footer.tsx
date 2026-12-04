@@ -23,14 +23,14 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           <Link href="/shop?category=bridal&label=Bridal" className="block hover:text-[--ink]">
             {t(locale, { en: "Bridal", ar: "العرائس", es: "Novias" })}
           </Link>
+          <Link href="/shop?category=evening-wear&label=Evening%20Wear" className="block hover:text-[--ink]">
+            {t(locale, { en: "Evening Wear", ar: "ملابس السهرة", es: "Ropa de noche" })}
+          </Link>
           <Link
             href="/shop?category=ready-to-wear&label=Ready%20to%20Wear"
             className="block hover:text-[--ink]"
           >
             {t(locale, { en: "Ready to Wear", ar: "جاهز للارتداء", es: "Listo para usar" })}
-          </Link>
-          <Link href="/shop?category=evening-wear&label=Evening%20Wear" className="block hover:text-[--ink]">
-            {t(locale, { en: "Evening Wear", ar: "ملابس السهرة", es: "Ropa de noche" })}
           </Link>
         </div>
 
