@@ -1,5 +1,6 @@
 "use client";
 
+import { capeAlternatives } from "@/lib/reviewed-collections";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PriceDisplay } from "@/components/price-display";
@@ -132,6 +133,7 @@ export function ProductDetailClient({
     .trim()
     .toUpperCase();
   const appointmentOnlyFlow = normalizedPurchaseType !== "DIRECT_PURCHASE";
+  const alternative = capeAlternatives[product.slug];
   const localizedShortDescription = localizedField(product.shortDescription, locale);
   const localizedFullDescription = localizedField(product.fullDescription, locale);
   const localizedLeadTimeNote = localizedField(product.leadTimeNote, locale);
@@ -312,6 +314,13 @@ export function ProductDetailClient({
             <p className="mt-4 text-sm leading-7 text-[--muted]">
               {stripHtml(localizedShortDescription)}
             </p>
+            {alternative && (
+              <Link className="mt-2 inline-block text-sm underline" href={`/product/${alternative.slug}`}>
+                {alternative.withCape
+                  ? t(locale, { en: "View with cape", ar: "عرض القطعة مع الكاب", es: "Ver con capa" })
+                  : t(locale, { en: "View without cape", ar: "عرض القطعة بدون الكاب", es: "Ver sin capa" })}
+              </Link>
+            )}
           </div>
 
           <div className="rounded-[2rem] border border-[--line] bg-white p-5 shadow-[0_20px_60px_rgba(0,0,0,0.08)] sm:p-7">

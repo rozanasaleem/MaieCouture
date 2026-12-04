@@ -1,3 +1,4 @@
+import { readyWearSubtypes } from "@/lib/reviewed-collections";
 import { coutureCollections } from "@/lib/couture-collections";
 import Image from "next/image";
 import Link from "next/link";
@@ -42,6 +43,9 @@ function normalizedProductText(product: ProductSummary) {
 }
 
 function matchesReadyWearSubtype(product: ProductSummary, subtype: string) {
+  const reviewed = readyWearSubtypes[product.slug];
+  if (reviewed) return reviewed === subtype;
+
   const tokens = READY_WEAR_SUBTYPE_TOKENS[subtype] ?? [];
   if (tokens.length === 0) return true;
 

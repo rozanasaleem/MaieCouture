@@ -1,3 +1,4 @@
+import { readyWearSubtypes } from "@/lib/reviewed-collections";
 import { coutureCollections } from "@/lib/couture-collections";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
@@ -149,6 +150,9 @@ function matchesSubtype(
   if (!category || !subtype) {
     return true;
   }
+
+  const reviewed = readyWearSubtypes[product.slug];
+  if (category === "ready-to-wear" && reviewed) return reviewed === subtype;
 
   const key = `${category}:${subtype}`;
   const tokens = SUBTYPE_TOKENS[key];
