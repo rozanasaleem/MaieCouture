@@ -1,6 +1,6 @@
+import { ProductCreateForm } from "./product-create-form";
 import { adminFetch } from "@/lib/admin-backend";
 import {
-  createProduct,
   setCategoryPublished,
   setProductAvailable,
   setProductPublished,
@@ -25,6 +25,14 @@ type AdminProduct = {
   available: boolean;
   purchaseType: "DIRECT_PURCHASE" | "APPOINTMENT_ONLY" | "INQUIRE_ONLY";
   productStatus: "EVERGREEN" | "LIMITED" | "NEW" | "SOLD_OUT" | "ARCHIVED";
+  variants: Array<{
+    id: number;
+    sku: string;
+    size: string | null;
+    color: string | null;
+    madeToOrder: boolean;
+    stockQuantity: number;
+  }>;
 };
 
 type AdminOrder = {
@@ -129,6 +137,22 @@ export default async function AdminPage() {
     adminFetch<AdminOrder[]>("/admin/orders"),
   ]);
 
+  const newestOrders = [...orders].sort((first, second) => second.id - first.id);
+  const variants = new Map(products.flatMap((product) =>
+    product.variants.map((variant) => [variant.id, variant] as const),
+  ));
+  const stockIssues = products.flatMap((product) => {
+    if (!product.published || product.productStatus === "ARCHIVED") return [];
+    const soldOut = product.productStatus === "SOLD_OUT";
+    const unavailable = !product.available && product.purchaseType === "DIRECT_PURCHASE";
+    const tracksStock = product.productStatus === "LIMITED" && product.purchaseType === "DIRECT_PURCHASE";
+    const depletedVariants = tracksStock
+      ? product.variants.filter((variant) => !variant.madeToOrder && variant.stockQuantity <= 0)
+      : [];
+    if (!soldOut && !unavailable && !depletedVariants.length) return [];
+    return [{ product, soldOut, unavailable, depletedVariants }];
+  });
+
   return (
     <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10">
       <header className="mb-8">
@@ -138,30 +162,132 @@ export default async function AdminPage() {
         <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl text-[--ink]">
           Atelier Dashboard
         </h1>
-        <p className="mt-3 max-w-3xl text-sm text-[--muted]">
-          Manage products, visibility, orders, and appointment requests from one
-          private workspace. Image upload storage will come later; for now, use
-          image links from your hosted product media.
-        </p>
+        <nav aria-label="Dashboard sections" className="mt-5 flex flex-wrap gap-4 text-sm">
+          <a className="underline" href="#orders">Orders ({orders.length})</a>
+          <a className="underline" href="#stock">Out of stock and unavailable ({stockIssues.length})</a>
+          <a className="underline" href="#add-piece">Add a piece</a>
+        </nav>
       </header>
 
-      <section className="mb-10 rounded-2xl border border-[--line] bg-white p-5">
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-xs tracking-[0.18em] uppercase text-[--muted]">
-              Add a Piece
-            </h2>
-            <p className="mt-2 text-sm text-[--muted]">
-              Create active or draft products with pricing, availability, media
-              links, category, and a starter variant.
-            </p>
-          </div>
-          <span className="rounded-full border border-[--line] px-3 py-1 text-[10px] tracking-[0.14em] uppercase text-[--muted]">
-            MVP product editor
-          </span>
-        </div>
+      <section id="orders" className="mb-10 scroll-mt-24 rounded-2xl border border-[--line] bg-white p-5">
+        <h2 className="mb-4 text-xs tracking-[0.18em] uppercase text-[--muted]">
+          Orders
+        </h2>
+        <div className="space-y-3">
+          {orders.length === 0 ? (
+            <p className="text-sm text-[--muted]">No orders yet.</p>
+          ) : (
+            newestOrders.map((order) => (
+              <div
+                key={order.id}
+                className="rounded-xl border border-[--line] px-4 py-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm text-[--ink]">
+                      {order.orderNumber} · {order.customerName}
+                    </p>
+                    <p className="mt-1 text-xs text-[--muted]">
+                      {order.email}
+                      {order.phone ? ` · ${order.phone}` : ""} ·{" "}
+                      {formatDate(order.createdAt)}
+                    </p>
+                    <p className="mt-1 text-xs text-[--muted]">
+                      {order.shippingAddress} ·{" "}
+                      {order.shippingCountryCode ?? "No country"}
+                      {order.shippingAreaCode
+                        ? ` · ${order.shippingAreaCode}`
+                        : ""}
+                    </p>
+                    <p className="mt-2 text-sm text-[--ink]">
+                      {formatMoney(order.totalAmount, order.currency)}
+                      <span className="text-xs text-[--muted]">
+                        {" "}
+                        including {formatMoney(order.shippingFee, order.currency)}{" "}
+                        shipping
+                      </span>
+                    </p>
+                  </div>
 
-        <form action={createProduct} className="grid gap-5 lg:grid-cols-2">
+                  <form action={updateOrderStatus} className="flex flex-wrap gap-2">
+                    <input type="hidden" name="id" value={String(order.id)} />
+                    <select
+                      name="orderStatus"
+                      aria-label="Order status"
+                      defaultValue={order.orderStatus}
+                      className="h-9 rounded-full border border-[--line] bg-white px-3 text-xs tracking-[0.08em] uppercase text-[--ink] outline-none"
+                    >
+                      {ORDER_STATUSES.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      name="paymentStatus"
+                      aria-label="Payment status"
+                      defaultValue={order.paymentStatus}
+                      className="h-9 rounded-full border border-[--line] bg-white px-3 text-xs tracking-[0.08em] uppercase text-[--ink] outline-none"
+                    >
+                      {PAYMENT_STATUSES.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="submit"
+                      className="rounded-full border border-[--line] px-3 py-1.5 text-[10px] tracking-[0.12em] uppercase text-[--ink]"
+                    >
+                      Update
+                    </button>
+                  </form>
+                </div>
+
+                <div className="mt-3 space-y-1 border-t border-[--line] pt-3">
+                  {order.items.map((item, index) => {
+                    const variant = item.variantId == null ? undefined : variants.get(item.variantId);
+                    const options = variant ? [variant.size, variant.color, variant.sku].filter(Boolean) : [];
+                    return (
+                      <p key={index} className="text-xs text-[--muted]">
+                        {item.quantity} × {item.productName}
+                        {options.length > 0 && ` · ${options.join(" · ")}`}
+                        {" · "}{formatMoney(item.lineTotal, order.currency)}
+                      </p>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      <section id="stock" className="mb-10 scroll-mt-24 rounded-2xl border border-[--line] bg-white p-5">
+        <h2 className="mb-4 text-xs tracking-[0.18em] uppercase text-[--muted]">Out of stock and unavailable</h2>
+        {stockIssues.length === 0 ? (
+          <p className="text-sm text-[--muted]">No published pieces are flagged.</p>
+        ) : (
+          <ul className="divide-y divide-[--line]">
+            {stockIssues.map(({ product, soldOut, unavailable, depletedVariants }) => (
+              <li key={product.id} className="py-3 text-sm">
+                <a className="font-medium underline" href={`#piece-${product.id}`}>{product.name}</a>
+                {soldOut && <span className="ml-2 text-[--muted]">Sold out</span>}
+                {unavailable && !soldOut && <span className="ml-2 text-[--muted]">Unavailable</span>}
+                {depletedVariants.map((variant) => (
+                  <p key={variant.id} className="mt-1 text-[--muted]">
+                    {[variant.size, variant.color, variant.sku].filter(Boolean).join(" · ")} · 0 in stock
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section id="add-piece" className="mb-10 scroll-mt-24 rounded-2xl border border-[--line] bg-white p-5">
+        <h2 className="mb-5 text-xs tracking-[0.18em] uppercase text-[--muted]">Add a piece</h2>
+        <ProductCreateForm>
           <div className="space-y-4">
             <label className="block text-xs tracking-[0.12em] uppercase text-[--muted]">
               Product name *
@@ -238,15 +364,18 @@ export default async function AdminPage() {
               </label>
             </div>
 
-            <div className="rounded-xl border border-dashed border-[--line] p-3 text-xs text-[--muted]">
-              Bulk discounts are not active yet. We should add them as a proper
-              discount/pricing table before they affect checkout totals.
-            </div>
+            <label className="block text-sm">
+              Main photo
+              <input name="mainPhoto" type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" />
+            </label>
+            <label className="block text-sm">
+              Gallery photos (up to five)
+              <input name="galleryPhotos" type="file" multiple accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" />
+            </label>
 
             <label className="block text-xs tracking-[0.12em] uppercase text-[--muted]">
-              Main image URL *
+              Main image URL (if no photo is uploaded)
               <input
-                required
                 name="mainImage"
                 className="mt-2 h-11 w-full rounded-xl border border-[--line] bg-white px-3 text-sm normal-case tracking-normal text-[--ink] outline-none"
                 placeholder="/products/example.jpg or https://..."
@@ -392,97 +521,7 @@ export default async function AdminPage() {
               Add piece
             </button>
           </div>
-        </form>
-      </section>
-
-      <section className="mb-10 rounded-2xl border border-[--line] bg-white p-5">
-        <h2 className="mb-4 text-xs tracking-[0.18em] uppercase text-[--muted]">
-          Orders
-        </h2>
-        <div className="space-y-3">
-          {orders.length === 0 ? (
-            <p className="text-sm text-[--muted]">No orders yet.</p>
-          ) : (
-            orders.map((order) => (
-              <div
-                key={order.id}
-                className="rounded-xl border border-[--line] px-4 py-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm text-[--ink]">
-                      {order.orderNumber} · {order.customerName}
-                    </p>
-                    <p className="mt-1 text-xs text-[--muted]">
-                      {order.email}
-                      {order.phone ? ` · ${order.phone}` : ""} ·{" "}
-                      {formatDate(order.createdAt)}
-                    </p>
-                    <p className="mt-1 text-xs text-[--muted]">
-                      {order.shippingAddress} ·{" "}
-                      {order.shippingCountryCode ?? "No country"}
-                      {order.shippingAreaCode
-                        ? ` · ${order.shippingAreaCode}`
-                        : ""}
-                    </p>
-                    <p className="mt-2 text-sm text-[--ink]">
-                      {formatMoney(order.totalAmount, order.currency)}
-                      <span className="text-xs text-[--muted]">
-                        {" "}
-                        including {formatMoney(order.shippingFee, order.currency)}{" "}
-                        shipping
-                      </span>
-                    </p>
-                  </div>
-
-                  <form action={updateOrderStatus} className="flex flex-wrap gap-2">
-                    <input type="hidden" name="id" value={String(order.id)} />
-                    <select
-                      name="orderStatus"
-                      defaultValue={order.orderStatus}
-                      className="h-9 rounded-full border border-[--line] bg-white px-3 text-xs tracking-[0.08em] uppercase text-[--ink] outline-none"
-                    >
-                      {ORDER_STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      name="paymentStatus"
-                      defaultValue={order.paymentStatus}
-                      className="h-9 rounded-full border border-[--line] bg-white px-3 text-xs tracking-[0.08em] uppercase text-[--ink] outline-none"
-                    >
-                      {PAYMENT_STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="submit"
-                      className="rounded-full border border-[--line] px-3 py-1.5 text-[10px] tracking-[0.12em] uppercase text-[--ink]"
-                    >
-                      Update
-                    </button>
-                  </form>
-                </div>
-
-                <div className="mt-3 space-y-1 border-t border-[--line] pt-3">
-                  {order.items.map((item) => (
-                    <p
-                      key={`${order.id}-${item.productId}-${item.variantId ?? "none"}`}
-                      className="text-xs text-[--muted]"
-                    >
-                      {item.quantity} x {item.productName} ·{" "}
-                      {formatMoney(item.lineTotal, order.currency)}
-                    </p>
-                  ))}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+        </ProductCreateForm>
       </section>
 
       <section className="mb-10 rounded-2xl border border-[--line] bg-white p-5">
@@ -536,7 +575,8 @@ export default async function AdminPage() {
             products.map((product) => (
               <div
                 key={product.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[--line] px-4 py-3"
+                id={`piece-${product.id}`}
+                className="scroll-mt-24 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[--line] px-4 py-3"
               >
                 <div>
                   <p className="text-sm text-[--ink]">{product.name}</p>

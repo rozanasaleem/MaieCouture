@@ -1,5 +1,6 @@
 import { readyWearSubtypes } from "@/lib/reviewed-collections";
 import { coutureCollections } from "@/lib/couture-collections";
+import { CatalogImage } from "@/components/catalog-image";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
 import { getProducts } from "@/lib/api";
@@ -347,9 +348,11 @@ export default async function ShopPage({
                 className="group relative block aspect-[4/5] overflow-hidden rounded-md border border-[--line] bg-[linear-gradient(180deg,#f7f4ee_0%,#ece5da_100%)]"
               >
                 {image && (
-                  <div
-                    className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
-                    style={{ backgroundImage: `url(${image})` }}
+                  <CatalogImage
+                    src={image}
+                    alt=""
+                    sizes="(min-width: 1280px) 600px, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover object-center transition duration-500 group-hover:scale-[1.02]"
                   />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/62 via-black/16 to-transparent" />
@@ -373,9 +376,11 @@ export default async function ShopPage({
                 className="group relative block aspect-[4/5] overflow-hidden rounded-md border border-[--line] bg-[linear-gradient(180deg,#f7f4ee_0%,#ece5da_100%)]"
               >
                 {image && (
-                  <div
-                    className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
-                    style={{ backgroundImage: `url(${image})` }}
+                  <CatalogImage
+                    src={image}
+                    alt=""
+                    sizes="(min-width: 1280px) 600px, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover object-center transition duration-500 group-hover:scale-[1.02]"
                   />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/62 via-black/16 to-transparent" />
@@ -399,9 +404,11 @@ export default async function ShopPage({
                 className="group relative block aspect-[4/5] overflow-hidden rounded-md border border-[--line] bg-[linear-gradient(180deg,#f7f4ee_0%,#ece5da_100%)]"
               >
                 {image && (
-                  <div
-                    className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
-                    style={{ backgroundImage: `url(${image})` }}
+                  <CatalogImage
+                    src={image}
+                    alt=""
+                    sizes="(min-width: 1280px) 600px, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover object-center transition duration-500 group-hover:scale-[1.02]"
                   />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/62 via-black/16 to-transparent" />
@@ -431,9 +438,11 @@ export default async function ShopPage({
                 className="group relative block aspect-[4/5] overflow-hidden rounded-md border border-[--line] bg-[linear-gradient(180deg,#f7f4ee_0%,#ece5da_100%)]"
               >
                 {image && (
-                  <div
-                    className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
-                    style={{ backgroundImage: `url(${image})` }}
+                  <CatalogImage
+                    src={image}
+                    alt=""
+                    sizes="(min-width: 1280px) 600px, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover object-center transition duration-500 group-hover:scale-[1.02]"
                   />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/62 via-black/16 to-transparent" />

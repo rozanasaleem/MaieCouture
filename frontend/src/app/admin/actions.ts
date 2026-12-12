@@ -75,6 +75,10 @@ export async function createProduct(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   const slug = String(formData.get("slug") ?? "").trim();
   const mainImage = String(formData.get("mainImage") ?? "").trim();
+  const selectedMain = formData.get("mainPhoto");
+  const mainPhoto = selectedMain instanceof File && selectedMain.size > 0 ? selectedMain : null;
+  const galleryPhotos = formData.getAll("galleryPhotos")
+    .filter((file): file is File => file instanceof File && file.size > 0);
   const categoryId = Number(formData.get("categoryId"));
   const currency = String(formData.get("currency") ?? "ILS").trim();
   const purchaseType = String(
@@ -86,48 +90,81 @@ export async function createProduct(formData: FormData) {
   const sku = nullableString(formData.get("variantSku"));
   const stockQuantity = Number(formData.get("stockQuantity") ?? 0);
 
-  if (!name || !slug || !mainImage || !categoryId) {
-    throw new Error("Name, slug, main image, and category are required.");
+  if (!name || !slug || (!mainImage && !mainPhoto) || !Number.isSafeInteger(categoryId) || categoryId < 1) {
+    return { error: "Enter a name and slug, choose a category, and add a main photo." };
+  }
+  if (galleryPhotos.length > 5 || [mainPhoto, ...galleryPhotos].some((file) => file && file.size > 1_000_000)) {
+    return { error: "Choose up to five gallery photos. Each prepared photo must be under 1 MB." };
+  }
+  if (!Number.isSafeInteger(stockQuantity) || stockQuantity < 0) {
+    return { error: "Enter a whole number of pieces in stock." };
+  }
+  const images = imageRows(mainImage, String(formData.get("galleryImages") ?? ""));
+  if (images.some(({ imageUrl }) => !/^(https:\/\/[^\s]+|\/(?![\/\\])[^\s]+)$/.test(imageUrl))) {
+    return { error: "Use HTTPS image URLs or paths on the storefront." };
   }
 
-  await adminFetch("/admin/products", {
-    method: "POST",
-    body: JSON.stringify({
-      name,
-      slug,
-      shortDescription: nullableString(formData.get("shortDescription")),
-      fullDescription: nullableString(formData.get("fullDescription")),
-      price: nullableNumber(formData.get("price")),
-      salePrice: nullableNumber(formData.get("salePrice")),
-      currency: currency || "ILS",
-      mainImage,
-      available: formData.get("available") === "on",
-      published: formData.get("visibility") === "ACTIVE",
-      featured: formData.get("featured") === "on",
-      purchaseType,
-      productStatus,
-      madeToOrder: formData.get("madeToOrder") === "on",
-      leadTimeNote: nullableString(formData.get("leadTimeNote")),
-      categoryId,
-      images: imageRows(mainImage, String(formData.get("galleryImages") ?? "")),
-      variants:
-        sku || size || color
-          ? [
-              {
-                size,
-                color,
-                stockQuantity: Number.isFinite(stockQuantity)
-                  ? stockQuantity
-                  : 0,
-                sku: sku ?? `${slug.toUpperCase()}-DEFAULT`,
-                madeToOrder: formData.get("madeToOrder") === "on",
-              },
-            ]
-          : [],
-    }),
-  });
+  const madeToOrder = formData.get("madeToOrder") === "on";
+  const hasVariant = sku || size || color || stockQuantity > 0
+    || (purchaseType === "DIRECT_PURCHASE" && productStatus === "LIMITED");
+  const product = {
+    name,
+    slug,
+    shortDescription: nullableString(formData.get("shortDescription")),
+    fullDescription: nullableString(formData.get("fullDescription")),
+    price: nullableNumber(formData.get("price")),
+    salePrice: nullableNumber(formData.get("salePrice")),
+    currency: currency || "ILS",
+    mainImage,
+    available: formData.get("available") === "on",
+    published: formData.get("visibility") === "ACTIVE",
+    featured: formData.get("featured") === "on",
+    purchaseType,
+    productStatus,
+    madeToOrder,
+    leadTimeNote: nullableString(formData.get("leadTimeNote")),
+    categoryId,
+    images,
+    variants:
+      hasVariant
+        ? [
+            {
+              size,
+              color,
+              stockQuantity,
+              sku: sku ?? `${slug.toUpperCase()}-DEFAULT`,
+              madeToOrder,
+            },
+          ]
+        : [],
+  };
+  let body: FormData | string = JSON.stringify(product);
+  if (mainPhoto || galleryPhotos.length) {
+    const multipart = new FormData();
+    multipart.set("product", new Blob([body], { type: "application/json" }));
+    if (mainPhoto) multipart.set("mainPhoto", mainPhoto);
+    for (const photo of galleryPhotos) multipart.append("galleryPhotos", photo);
+    body = multipart;
+  }
 
+  try {
+    await adminFetch("/admin/products", { method: "POST", body });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.startsWith("Admin API request failed (400):")) {
+      try {
+        const result = JSON.parse(message.slice(message.indexOf("{")));
+        if (typeof result.message === "string") return { error: result.message };
+      } catch {
+        // Use a general message when the backend returns a non-JSON response.
+      }
+    }
+    return { error: "The piece could not be saved. Check that its slug and SKU are unique, then try again." };
+  }
   revalidatePath("/admin");
+  revalidatePath("/shop");
+  revalidatePath("/");
+  return { success: `${name} was added.` };
 }
 
 export async function updateOrderStatus(formData: FormData) {

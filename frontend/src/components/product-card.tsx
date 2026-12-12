@@ -1,3 +1,4 @@
+import { CatalogImage } from "@/components/catalog-image";
 import Link from "next/link";
 import { PriceDisplay } from "@/components/price-display";
 import { Locale } from "@/lib/i18n-shared";
@@ -51,9 +52,11 @@ export function ProductCard({
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-[linear-gradient(180deg,#f8f8f8_0%,#f2f2f2_52%,#e9e9e9_100%)]">
         {product.mainImage && (
-          <div
-            className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
-            style={{ backgroundImage: `url(${product.mainImage})` }}
+          <CatalogImage
+            src={product.mainImage}
+            alt=""
+            sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw"
+            className="object-cover object-center transition duration-500 group-hover:scale-[1.02]"
           />
         )}
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.04)_35%,rgba(0,0,0,0.22)_100%)]" />

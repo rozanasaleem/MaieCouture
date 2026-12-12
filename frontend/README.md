@@ -34,3 +34,20 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+## Atelier dashboard
+
+Open `/admin` and sign in with a backend admin account. The frontend uses
+`NEXT_PUBLIC_API_BASE_URL`, or the server-only `ADMIN_API_BASE_URL` if set, to
+validate the account and access the admin API.
+
+Use **Add a piece** to upload a cover and up to five gallery photos. The browser
+prepares the images for upload and the backend saves them in PostgreSQL with the
+piece. The form also accepts existing image URLs. The stock list shows published
+pieces marked sold out or unavailable for direct purchase, plus zero-stock
+variants of limited pieces. Zero-stock checks exclude made-to-order variants.
+
+The existing Drive collection is served from `public/catalog/december-2026`.
+The Wix photos are served from `public/catalog/wix` when a local copy exists.
+To add local copies for newly imported Wix URLs, run
+`python3 scripts/localize_wix_images.py <catalog-source-file>` from the repository
+root with Pillow installed. Deploy the generated photos and image list together.

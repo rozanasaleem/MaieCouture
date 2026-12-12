@@ -1,3 +1,4 @@
+import { catalogPhotoUrl } from "@/lib/catalog-photo";
 import {
   Category,
   CyberSourceCompleteResponse,
@@ -100,30 +101,50 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 export function getCategories() {
-  return fetchJson<Category[]>("/public/categories", fallbackCategories);
+  return fetchJson<Category[]>("/public/categories", fallbackCategories).then((categories) =>
+    categories.map((category) => ({
+      ...category,
+      coverImage: category.coverImage ? catalogPhotoUrl(category.coverImage) : null,
+    })),
+  );
+}
+
+function localizeProducts(products: ProductSummary[]) {
+  return products
+    .filter((product) => !HIDDEN_TRIAL_SLUGS.has(product.slug))
+    .map((product) => ({
+      ...product,
+      mainImage: product.mainImage ? catalogPhotoUrl(product.mainImage) : null,
+    }));
 }
 
 export function getProducts() {
-  return fetchJson<ProductSummary[]>("/public/products", fallbackProducts).then((products) =>
-    products.filter((product) => !HIDDEN_TRIAL_SLUGS.has(product.slug)),
-  );
+  return fetchJson<ProductSummary[]>("/public/products", fallbackProducts).then(localizeProducts);
 }
 
 export function getFeaturedProducts() {
   return fetchJson<ProductSummary[]>(
     "/public/products?featured=true",
     fallbackProducts.filter((product) => product.featured),
-  ).then((products) => products.filter((product) => !HIDDEN_TRIAL_SLUGS.has(product.slug)));
+  ).then(localizeProducts);
 }
 
 export async function getProduct(slug: string) {
   if (HIDDEN_TRIAL_SLUGS.has(slug)) {
     return null;
   }
-  return fetchJson<ProductDetail | null>(
-    `/public/products/${slug}`,
-    null,
-  );
+  const product = await fetchJson<ProductDetail | null>(`/public/products/${slug}`, null);
+  if (!product) return null;
+
+  return {
+    ...product,
+    mainImage: product.mainImage ? catalogPhotoUrl(product.mainImage) : null,
+    galleryImages: product.galleryImages?.map(catalogPhotoUrl) ?? [],
+    galleryImageDetails: product.galleryImageDetails?.map((image) => ({
+      ...image,
+      imageUrl: catalogPhotoUrl(image.imageUrl),
+    })),
+  };
 }
 
 export function formatPrice(

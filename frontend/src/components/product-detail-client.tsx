@@ -1,5 +1,6 @@
 "use client";
 
+import { CatalogImage } from "@/components/catalog-image";
 import { capeAlternatives } from "@/lib/reviewed-collections";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -254,16 +255,17 @@ export function ProductDetailClient({
                     key={`${image}-${index}`}
                     type="button"
                     onClick={() => setSelectedImage(image)}
-                    className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl border bg-[--sand] transition lg:h-auto lg:w-auto lg:aspect-square ${
+                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border bg-[--sand] transition lg:h-auto lg:w-auto lg:aspect-square ${
                       activeImage === image
                         ? "border-[--ink]"
                         : "border-[--line] hover:border-[--muted]"
                     }`}
                   >
-                    <img
+                    <CatalogImage
                       src={image}
+                      sizes="88px"
                       alt={`${product.name} view`}
-                      className="h-full w-full object-cover object-center"
+                      className="object-cover object-center"
                     />
                   </button>
                 ))}
@@ -273,10 +275,12 @@ export function ProductDetailClient({
               className={`order-1 relative aspect-[4/5] overflow-hidden rounded-[2.5rem] border border-[--line] bg-[radial-gradient(circle_at_top,rgba(205,188,166,0.45),transparent_60%),linear-gradient(180deg,#ded2c0_0%,#f8f2ea_100%)] ${showThumbnailRail ? "lg:order-2" : ""}`}
             >
               {activeImage && (
-                <img
+                <CatalogImage
                   src={activeImage}
+                  sizes="(min-width: 1280px) 560px, (min-width: 1024px) 50vw, 95vw"
+                  eager
                   alt={product.name}
-                  className="h-full w-full object-cover object-center"
+                  className="object-cover object-center"
                 />
               )}
               {showThumbnailRail && (

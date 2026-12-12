@@ -1,5 +1,6 @@
 "use client";
 
+import { CatalogImage } from "@/components/catalog-image";
 import Link from "next/link";
 import { useRef } from "react";
 
@@ -83,9 +84,11 @@ export function ReadyToWearCarousel({
             className="group relative block aspect-[4/5] w-[72vw] shrink-0 snap-start overflow-hidden rounded-md border border-[--line] bg-[linear-gradient(180deg,#f7f4ee_0%,#ece5da_100%)] sm:w-[44vw] lg:w-[22.5rem]"
           >
             {card.image && (
-              <div
-                className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
-                style={{ backgroundImage: `url(${card.image})` }}
+              <CatalogImage
+                src={card.image}
+                alt=""
+                sizes="(min-width: 1024px) 360px, (min-width: 640px) 44vw, 72vw"
+                className="object-cover object-center transition duration-500 group-hover:scale-[1.02]"
               />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/62 via-black/16 to-transparent" />
