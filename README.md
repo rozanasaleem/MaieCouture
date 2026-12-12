@@ -266,14 +266,30 @@ Frontend URL: `http://localhost:3000`
 - `LAHZA_CALLBACK_URL`
 
 ### Notifications
-- `ORDER_EMAIL_ENABLED`
-- `ORDER_EMAIL_FROM`
-- `ORDER_EMAIL_FROM_NAME`
-- `ORDER_EMAIL_REPLY_TO`
-- `MAIL_HOST`
-- `MAIL_PORT`
-- `MAIL_USERNAME`
-- `MAIL_PASSWORD`
+
+Verify the sending domain in Resend and set these backend environment variables
+before enabling live order mail. Use the existing mailbox provider for the
+reply address and team inbox, or set up a mailbox with a provider such as
+Google Workspace.
+
+```dotenv
+ORDER_EMAIL_ENABLED=true
+ORDER_EMAIL_FROM=orders@maiecouture.com
+ORDER_EMAIL_FROM_NAME=Maie Couture
+ORDER_EMAIL_REPLY_TO=atelier@maiecouture.com
+ORDER_ALERT_EMAIL=atelier@maiecouture.com
+ORDER_ALERT_DASHBOARD_URL=https://maiecouture.com/admin#orders
+RESEND_API_KEY=SET_ON_BACKEND_HOST
+```
+
+When SMTP is used instead, omit `RESEND_API_KEY` and configure
+`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, and `MAIL_PASSWORD`.
+Customer emails are queued at order creation, payment confirmation, and shipment.
+The team inbox gets a new-order alert and a separate payment-confirmed alert with
+a link to the dashboard. The backend retries failed deliveries and logs the order
+ID, event, and attempt. Use an isolated checkout and an internal test inbox when
+verifying the setup. Resend domain verification authorizes sending, while the
+mailbox provider receives replies and team alerts.
 
 ## API Overview
 

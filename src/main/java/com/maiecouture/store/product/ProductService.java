@@ -126,6 +126,9 @@ public class ProductService {
         product.setPrice(request.price());
         product.setSalePrice(request.salePrice());
         product.setCurrency(request.currency().toUpperCase());
+        if (request.mainImage() == null || request.mainImage().isBlank()) {
+            throw new IllegalArgumentException("A main image is required");
+        }
         product.setMainImage(request.mainImage());
         product.setAvailable(request.available());
         product.setPublished(request.published());

@@ -2,32 +2,23 @@ package com.maiecouture.store.notification;
 
 import com.maiecouture.store.config.NotificationsProperties;
 import com.maiecouture.store.order.Order;
-import java.util.Optional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 @Service
 public class OrderNotificationService {
 
-    private static final Logger log = LoggerFactory.getLogger(OrderNotificationService.class);
+    private final NotificationsProperties settings;
+    private final JdbcTemplate database;
 
-    private final NotificationsProperties notificationsProperties;
-    private final Optional<JavaMailSender> mailSender;
-
-    public OrderNotificationService(
-            NotificationsProperties notificationsProperties,
-            Optional<JavaMailSender> mailSender
-    ) {
-        this.notificationsProperties = notificationsProperties;
-        this.mailSender = mailSender;
+    public OrderNotificationService(NotificationsProperties settings, JdbcTemplate database) {
+        this.settings = settings;
+        this.database = database;
     }
 
     public void sendOrderReceived(Order order) {
-        send(
-                order.getEmail(),
+        enqueue(order, "received", order.getEmail(),
                 "Maie Couture order received • " + order.getOrderNumber(),
                 """
                         Thank you for your order with Maie Couture.
@@ -39,7 +30,7 @@ public class OrderNotificationService {
                         Shipping: %s %s
                         Total: %s %s
 
-                        We will send another update once payment is confirmed.
+                        We’ll email you when your payment is confirmed.
                         """.formatted(
                         order.getOrderNumber(),
                         order.getPaymentStatus(),
@@ -49,11 +40,11 @@ public class OrderNotificationService {
                         order.getTotalAmount(), order.getCurrency()
                 )
         );
+        notifyTeam(order, "team-received", "New order received", "Payment is pending.");
     }
 
     public void sendPaymentConfirmed(Order order) {
-        send(
-                order.getEmail(),
+        enqueue(order, "paid", order.getEmail(),
                 "Payment confirmed • " + order.getOrderNumber(),
                 """
                         Your payment has been confirmed.
@@ -70,11 +61,11 @@ public class OrderNotificationService {
                         order.getCurrency()
                 )
         );
+        notifyTeam(order, "team-paid", "Payment confirmed", "This order is ready for fulfillment.");
     }
 
     public void sendShipped(Order order) {
-        send(
-                order.getEmail(),
+        enqueue(order, "shipped", order.getEmail(),
                 "Your order is on the way • " + order.getOrderNumber(),
                 """
                         Your Maie Couture order has been shipped.
@@ -90,40 +81,26 @@ public class OrderNotificationService {
         );
     }
 
-    private void send(String to, String subject, String body) {
-        if (to == null || to.isBlank()) {
-            return;
-        }
+    private void notifyTeam(Order order, String event, String subject, String detail) {
+        enqueue(order, event, settings.teamEmail(), subject + " • " + order.getOrderNumber(),
+                """
+                        %s
 
-        if (!notificationsProperties.enabled() || mailSender.isEmpty()) {
-            log.info("Email notification skipped (disabled or mail sender missing). to={}, subject={}, body={}", to, subject, body);
-            return;
-        }
+                        Order number: %s
+                        Total: %s %s
 
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setTo(to);
-            message.setSubject(subject);
-            message.setText(body);
-            message.setFrom(resolveFrom());
-            if (notificationsProperties.replyTo() != null && !notificationsProperties.replyTo().isBlank()) {
-                message.setReplyTo(notificationsProperties.replyTo());
-            }
-            mailSender.get().send(message);
-        } catch (Exception ex) {
-            log.error("Failed sending order email to {} with subject {}", to, subject, ex);
-        }
+                        Open the orders dashboard: %s
+                        """.formatted(detail, order.getOrderNumber(), order.getTotalAmount(),
+                        order.getCurrency(), settings.dashboardUrl()));
     }
 
-    private String resolveFrom() {
-        String fromEmail = notificationsProperties.fromEmail();
-        if (fromEmail == null || fromEmail.isBlank()) {
-            return "no-reply@maiecouture.com";
-        }
-        String fromName = notificationsProperties.fromName();
-        if (fromName == null || fromName.isBlank()) {
-            return fromEmail;
-        }
-        return fromName + " <" + fromEmail + ">";
+    private void enqueue(Order order, String event, String to, String subject, String body) {
+        if (!settings.enabled() || !StringUtils.hasText(to)) return;
+
+        database.update("""
+                INSERT INTO order_email_outbox (order_id, event, recipient, subject, body)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (order_id, event) DO NOTHING
+                """, order.getId(), event, to, subject, body);
     }
 }

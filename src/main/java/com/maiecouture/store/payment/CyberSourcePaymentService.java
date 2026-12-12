@@ -26,6 +26,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 
@@ -132,6 +133,7 @@ public class CyberSourcePaymentService {
         );
     }
 
+    @Transactional
     public CyberSourceCompleteResponse complete(CyberSourceCompleteRequest request) {
         if (!properties.enabled()) {
             throw new IllegalStateException("CyberSource is disabled; payment cannot be verified");

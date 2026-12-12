@@ -7,6 +7,9 @@ public record NotificationsProperties(
         boolean enabled,
         String fromEmail,
         String fromName,
-        String replyTo
+        String replyTo,
+        String teamEmail,
+        String dashboardUrl,
+        String resendApiKey
 ) {
 }

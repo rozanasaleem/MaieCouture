@@ -14,7 +14,7 @@ public record ProductRequest(
         @DecimalMin("0.00") BigDecimal price,
         @DecimalMin("0.00") BigDecimal salePrice,
         @NotBlank String currency,
-        @NotBlank String mainImage,
+        String mainImage,
         boolean available,
         boolean published,
         boolean featured,

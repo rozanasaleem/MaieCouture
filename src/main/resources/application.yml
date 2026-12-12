@@ -23,6 +23,9 @@ spring:
     properties:
       mail:
         smtp:
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
           auth: ${MAIL_SMTP_AUTH:true}
           starttls:
             enable: ${MAIL_SMTP_STARTTLS:true}
@@ -72,6 +75,9 @@ app:
     consumer-authentication: ${CYBERSOURCE_CONSUMER_AUTHENTICATION:3DS}
   notifications:
     enabled: ${ORDER_EMAIL_ENABLED:false}
-    from-email: ${ORDER_EMAIL_FROM:no-reply@maiecouture.com}
+    from-email: ${ORDER_EMAIL_FROM:orders@maiecouture.com}
     from-name: ${ORDER_EMAIL_FROM_NAME:Maie Couture}
     reply-to: ${ORDER_EMAIL_REPLY_TO:atelier@maiecouture.com}
+    team-email: ${ORDER_ALERT_EMAIL:}
+    dashboard-url: ${ORDER_ALERT_DASHBOARD_URL:https://maiecouture.com/admin#orders}
+    resend-api-key: ${RESEND_API_KEY:}
