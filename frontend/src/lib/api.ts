@@ -139,11 +139,14 @@ export async function getProduct(slug: string) {
   return {
     ...product,
     mainImage: product.mainImage ? catalogPhotoUrl(product.mainImage) : null,
-    galleryImages: product.galleryImages?.map(catalogPhotoUrl) ?? [],
-    galleryImageDetails: product.galleryImageDetails?.map((image) => ({
-      ...image,
-      imageUrl: catalogPhotoUrl(image.imageUrl),
-    })),
+    galleryImages: product.galleryImages?.flatMap((url) => {
+      const imageUrl = catalogPhotoUrl(url);
+      return imageUrl ? [imageUrl] : [];
+    }) ?? [],
+    galleryImageDetails: product.galleryImageDetails?.flatMap((image) => {
+      const imageUrl = catalogPhotoUrl(image.imageUrl);
+      return imageUrl ? [{ ...image, imageUrl }] : [];
+    }),
   };
 }
 

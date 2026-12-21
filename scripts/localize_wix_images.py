@@ -13,6 +13,7 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "frontend/public/catalog/wix"
 MANIFEST = ROOT / "frontend/src/lib/wix-images.json"
+RETIRED = ROOT / "frontend/src/lib/retired-wix-images.json"
 WIX_IMAGE = re.compile(r"https://static\.wixstatic\.com/media/([\w~.-]+\.(?:jpe?g|png|webp))", re.I)
 
 
@@ -51,10 +52,15 @@ def main():
     names = sorted({name for path in args.sources for name in WIX_IMAGE.findall(path.read_text())})
     if not names:
         parser.error("No supported Wix photo URLs found in the sources")
+    retired = set(json.loads(RETIRED.read_text())) if RETIRED.exists() else set()
+    names = [name for name in names if name not in retired]
     PUBLIC.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=8) as pool:
         successful = [name for name in pool.map(localize, names) if name]
-    saved = sorted(path.name.removesuffix(".webp") for path in PUBLIC.glob("*.webp"))
+    saved = sorted(
+        name for path in PUBLIC.glob("*.webp")
+        if (name := path.name.removesuffix(".webp")) not in retired
+    )
     MANIFEST.write_text(json.dumps(saved, indent=2) + "\n")
     print(f"Localized {len(successful)} of {len(names)} Wix photos", flush=True)
     return int(len(successful) != len(names))

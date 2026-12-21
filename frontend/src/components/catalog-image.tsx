@@ -11,6 +11,7 @@ type CatalogImageProps = {
 
 export function CatalogImage({ src, alt, sizes, className, eager }: CatalogImageProps) {
   const imageUrl = catalogPhotoUrl(src);
+  if (!imageUrl) return null;
   const canOptimize =
     (imageUrl.startsWith("/") && !imageUrl.startsWith("//")) ||
     imageUrl.startsWith("https://static.wixstatic.com/media/");
