@@ -219,7 +219,7 @@ function matchesSearchQuery(product: ProductSummary, q: string | undefined) {
 function cardImageFor(products: ProductSummary[], category: string, subtype: string) {
   const match = products.find((product) => {
     const productCategory = product.category?.toLowerCase().replaceAll(" ", "-");
-    if (productCategory !== category) {
+    if (!product.mainImage || productCategory !== category) {
       return false;
     }
     return matchesSubtype(product, category, subtype);
@@ -426,6 +426,7 @@ export default async function ShopPage({
           {visibleShopHubCards.map((card) => {
             const image = products.find(
               (product) =>
+                product.mainImage &&
                 product.category?.toLowerCase().replaceAll(" ", "-") ===
                 card.category,
             )?.mainImage;

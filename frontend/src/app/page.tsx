@@ -136,7 +136,7 @@ export default async function Home() {
     const image =
       products.find((product) => {
         const productCategory = product.category?.toLowerCase().replaceAll(" ", "-");
-        if (productCategory !== "ready-to-wear") return false;
+        if (!product.mainImage || productCategory !== "ready-to-wear") return false;
         return matchesReadyWearSubtype(product, card.subtype);
       })?.mainImage ?? null;
 
