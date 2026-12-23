@@ -138,6 +138,8 @@ export default async function AdminPage() {
   ]);
 
   const newestOrders = [...orders].sort((first, second) => second.id - first.id);
+  const newestRequests = [...customRequests].sort((first, second) => second.id - first.id);
+  const newRequests = customRequests.filter((request) => request.status === "NEW").length;
   const variants = new Map(products.flatMap((product) =>
     product.variants.map((variant) => [variant.id, variant] as const),
   ));
@@ -164,6 +166,7 @@ export default async function AdminPage() {
         </h1>
         <nav aria-label="Dashboard sections" className="mt-5 flex flex-wrap gap-4 text-sm">
           <a className="underline" href="#orders">Orders ({orders.length})</a>
+          <a className="underline" href="#requests">Appointments &amp; enquiries ({newRequests} new)</a>
           <a className="underline" href="#stock">Out of stock and unavailable ({stockIssues.length})</a>
           <a className="underline" href="#add-piece">Add a piece</a>
         </nav>
@@ -645,15 +648,15 @@ export default async function AdminPage() {
         </div>
       </section>
 
-      <section className="mt-10 rounded-2xl border border-[--line] bg-white p-5">
+      <section id="requests" className="mt-10 scroll-mt-24 rounded-2xl border border-[--line] bg-white p-5">
         <h2 className="mb-4 text-xs tracking-[0.18em] uppercase text-[--muted]">
-          Appointment Requests
+          Appointments &amp; enquiries ({newRequests} new)
         </h2>
         <div className="space-y-3">
           {customRequests.length === 0 ? (
             <p className="text-sm text-[--muted]">No requests yet.</p>
           ) : (
-            customRequests.map((request) => (
+            newestRequests.map((request) => (
               <div
                 key={request.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[--line] px-4 py-3"
