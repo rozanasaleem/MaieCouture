@@ -8,9 +8,11 @@ import { Locale, t } from "@/lib/i18n-shared";
 export function CartIndicator({
   locale,
   lightOnDark = false,
+  textOnly = false,
 }: {
   locale: Locale;
   lightOnDark?: boolean;
+  textOnly?: boolean;
 }) {
   const [count, setCount] = useState(0);
 
@@ -24,6 +26,14 @@ export function CartIndicator({
       window.removeEventListener("storage", sync);
     };
   }, []);
+
+  if (textOnly) {
+    return (
+      <Link href="/cart" aria-label={t(locale, { en: "Shopping bag", ar: "حقيبة التسوق", es: "Bolsa de compras" })}>
+        {t(locale, { en: "Bag", ar: "الحقيبة", es: "Bolsa" })}{count > 0 ? ` (${count})` : null}
+      </Link>
+    );
+  }
 
   return (
     <Link

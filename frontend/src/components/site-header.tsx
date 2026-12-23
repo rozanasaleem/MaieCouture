@@ -8,6 +8,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { CurrencySelector } from "@/components/currency-selector";
 import { CartIndicator } from "@/components/cart-indicator";
 import { Locale, t } from "@/lib/i18n-shared";
+import styles from "@/app/home.module.css";
 
 type NavItem = {
   label: string;
@@ -80,6 +81,10 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const pathname = usePathname();
   const isHomePath = pathname === "/";
   const homeToneClass = isHomePath ? "text-white" : "text-[--ink]";
+
+  if (isHomePath && process.env.NEXT_PUBLIC_COMING_SOON !== "true") {
+    return <HomepageHeader locale={locale} sections={navSections} />;
+  }
 
   return (
     <header
@@ -225,24 +230,83 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   );
 }
 
+function HomepageHeader({ locale, sections }: { locale: Locale; sections: NavSection[] }) {
+  const collections = sections[0].items ?? [];
+  const shop = sections[1].items ?? [];
+  const preferences = (
+    <div className={styles.preferenceControls}>
+      <CountrySelector subtle locale={locale} />
+      <LanguageSwitcher locale={locale} />
+      <CurrencySelector subtle locale={locale} />
+    </div>
+  );
+
+  return (
+    <header className={styles.homeHeader}>
+      <div className={styles.headerBar}>
+        <nav className={styles.headerNav} aria-label={t(locale, { en: "Collections", ar: "المجموعات", es: "Colecciones" })}>
+          <details className={styles.headerDetails}>
+            <summary>{t(locale, { en: "Collections", ar: "المجموعات", es: "Colecciones" })}</summary>
+            <div className={styles.headerDropdown}>
+              {collections.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
+              {shop.slice(2).map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
+              <Link href="/shop">{t(locale, { en: "View all", ar: "عرض الكل", es: "Ver todo" })}</Link>
+            </div>
+          </details>
+          {shop.slice(0, 2).map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
+        </nav>
+        <details className={styles.mobileMenu}>
+          <summary>{t(locale, { en: "Menu", ar: "القائمة", es: "Menú" })}</summary>
+          <div className={styles.mobileMenuPanel}>
+            {preferences}
+            <div className="mt-3"><MobileSearchForm locale={locale} /></div>
+            {sections.map((section) => section.items ? (
+              <details key={section.label}>
+                <summary>{section.label}</summary>
+                <div>{section.items.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}</div>
+              </details>
+            ) : <Link key={section.label} href={section.href ?? "/"}>{section.label}</Link>)}
+            <Link href="/boutiques">{t(locale, { en: "Visit our boutiques", ar: "زيارة البوتيكات", es: "Visita nuestras boutiques" })}</Link>
+          </div>
+        </details>
+        <Link className={styles.headerLogo} href="/" aria-label="Maie Couture">
+          <Image src="/homepage/logo.png" alt="Maie Couture" width={162} height={239} priority unoptimized />
+        </Link>
+        <nav className={`${styles.headerNav} ${styles.headerNavEnd}`} aria-label={t(locale, { en: "Store navigation", ar: "التنقل في المتجر", es: "Navegación de la tienda" })}>
+          <Link href="/about">{t(locale, { en: "Our story", ar: "حكايتنا", es: "Nuestra historia" })}</Link>
+          <SearchPopover locale={locale} textOnly />
+          <CartIndicator locale={locale} textOnly />
+          <details className={styles.headerDetails}>
+            <summary>{t(locale, { en: "Preferences", ar: "التفضيلات", es: "Preferencias" })}</summary>
+            <div className={`${styles.headerDropdown} ${styles.preferenceDropdown}`}>{preferences}</div>
+          </details>
+        </nav>
+        <div className={styles.mobileBag}><CartIndicator locale={locale} textOnly /></div>
+      </div>
+    </header>
+  );
+}
+
 function SearchPopover({
   locale,
   lightOnDark = false,
+  textOnly = false,
 }: {
   locale: Locale;
   lightOnDark?: boolean;
+  textOnly?: boolean;
 }) {
   return (
     <details className="group relative">
       <summary
-        className={`inline-flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full border transition [&::-webkit-details-marker]:hidden ${
+        className={textOnly ? "cursor-pointer list-none [&::-webkit-details-marker]:hidden" : `inline-flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full border transition [&::-webkit-details-marker]:hidden ${
           lightOnDark
             ? "border-white/60 text-white hover:bg-white/12"
             : "border-[--line] text-[--ink] hover:bg-[--stone]"
         }`}
         aria-label={t(locale, { en: "Search", ar: "بحث", es: "Buscar" })}
       >
-        <span className="text-xs">⌕</span>
+        {textOnly ? t(locale, { en: "Search", ar: "بحث", es: "Buscar" }) : <span className="text-xs">⌕</span>}
       </summary>
       <div className="absolute right-0 top-full z-50 mt-3 w-72 rounded-xl border border-[--line] bg-[--panel] p-3 shadow-[0_14px_34px_rgba(20,16,12,0.12)]">
         <form action="/shop" method="get" className="flex items-center gap-2">

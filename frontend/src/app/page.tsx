@@ -1,66 +1,49 @@
-import { readyWearSubtypes } from "@/lib/reviewed-collections";
-import { coutureCollections } from "@/lib/couture-collections";
 import Image from "next/image";
 import Link from "next/link";
-import { ReadyToWearCarousel } from "@/components/ready-to-wear-carousel";
-import { getProducts } from "@/lib/api";
 import { getLocaleFromCookies } from "@/lib/i18n-server";
 import { t } from "@/lib/i18n-shared";
-import { ProductSummary } from "@/lib/types";
+import styles from "./home.module.css";
 
 const COMING_SOON_MODE = process.env.NEXT_PUBLIC_COMING_SOON === "true";
 
-const READY_WEAR_CARDS = [
-  { slug: "dresses", labelEn: "Dresses", labelAr: "فساتين", labelEs: "Vestidos", subtype: "dresses" },
-  { slug: "jumpsuits", labelEn: "Jumpsuits", labelAr: "جمبسوت", labelEs: "Monos", subtype: "jumpsuits" },
-  { slug: "sets", labelEn: "Sets", labelAr: "أطقم", labelEs: "Conjuntos", subtype: "sets" },
-  { slug: "tops-and-blouses", labelEn: "Tops & Blouses", labelAr: "توبات وبلوزات", labelEs: "Tops y blusas", subtype: "tops-and-blouses" },
-  { slug: "vests-and-blazers", labelEn: "Vests & Blazers", labelAr: "فيستات وبلايزر", labelEs: "Chalecos y blazers", subtype: "vests-and-blazers" },
-  { slug: "abayas", labelEn: "Abayas", labelAr: "عبايات", labelEs: "Abayas", subtype: "abayas" },
+const COLLECTIONS = [
+  {
+    category: "evening-wear",
+    label: { en: "Evening wear", ar: "ملابس السهرة", es: "Ropa de noche" },
+    image: "/homepage/evening.webp",
+    width: 1100,
+    height: 1650,
+    alt: { en: "Ice blue evening gown beside stone columns", ar: "فستان سهرة أزرق فاتح بجانب الأعمدة الحجرية", es: "Vestido de noche azul claro junto a columnas de piedra" },
+  },
+  {
+    category: "traditional-wear",
+    label: { en: "Traditional wear", ar: "الزي التقليدي", es: "Ropa tradicional" },
+    image: "/homepage/traditional.webp",
+    width: 1100,
+    height: 1650,
+    alt: { en: "Garnet traditional embroidered thobe", ar: "ثوب تقليدي مطرز باللون العنابي", es: "Thobe tradicional bordado en granate" },
+  },
+  {
+    category: "ready-to-wear",
+    label: { en: "Ready-to-wear", ar: "جاهز للارتداء", es: "Listo para usar" },
+    image: "/homepage/ready-to-wear.webp",
+    width: 1320,
+    height: 1650,
+    alt: { en: "Ivory and floral embroidered ready-to-wear trouser set", ar: "طقم جاهز للارتداء باللون العاجي وتطريز الأزهار", es: "Conjunto de pantalón marfil con bordado floral" },
+  },
 ] as const;
 
-const READY_WEAR_SUBTYPE_TOKENS: Record<string, string[]> = {
-  abayas: ["abaya"],
-  jumpsuits: ["jumpsuit"],
-  sets: [" set ", " two piece", " two-piece", "coord", "co ord", "co-ord"],
-  "tops-and-blouses": ["top", "blouse", "shirt"],
-  "vests-and-blazers": ["vest", "blazer", "waistcoat", "outerwear"],
-  dresses: ["dress", "gown"],
-};
+const ACCESSORIES = [
+  { subtype: "bags", label: { en: "Shop bags", ar: "تسوقي الحقائب", es: "Comprar bolsos" } },
+  { subtype: "clutches", label: { en: "Shop clutches", ar: "تسوقي الكلاتش", es: "Comprar clutches" } },
+  { subtype: "shoes", label: { en: "Shop shoes", ar: "تسوقي الأحذية", es: "Comprar zapatos" } },
+] as const;
 
-const FOUNDER_GALLERY_IMAGES = [
-  "/founder-media/web/dsc06207.jpg",
-  "/founder-media/web/dsc05855-2.jpg",
-  "/founder-media/web/dsc06482-2.jpg",
-  "/founder-media/web/dsc04909.jpg",
-];
-
-function normalizedProductText(product: ProductSummary) {
-  return ` ${[product.name, product.shortDescription, product.category ?? "", product.slug]
-    .join(" ")
-    .toLowerCase()
-    .replace(/[^a-z0-9\u0600-\u06ff]+/g, " ")} `;
-}
-
-function matchesReadyWearSubtype(product: ProductSummary, subtype: string) {
-  const reviewed = readyWearSubtypes[product.slug];
-  if (reviewed) return reviewed === subtype;
-
-  const tokens = READY_WEAR_SUBTYPE_TOKENS[subtype] ?? [];
-  if (tokens.length === 0) return true;
-
-  const text = normalizedProductText(product);
-  const hasToken = tokens.some((token) =>
-    text.includes(` ${token.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim()} `),
-  );
-  if (!hasToken) return false;
-
-  if (subtype === "dresses") {
-    const blocked = [" jumpsuit ", " set ", " two piece ", " two-piece ", "coord", "co ord", "co-ord"];
-    return !blocked.some((term) => text.includes(term.replace(/[^a-z0-9\u0600-\u06ff]+/g, " ")));
-  }
-  return true;
-}
+const BOUTIQUES = [
+  { name: { en: "Al Nijmeh Mall", ar: "النجمة مول", es: "Al Nijmeh Mall" }, city: { en: "Ramallah", ar: "رام الله", es: "Ramala" }, hours: { en: "By appointment", ar: "حسب المواعيد", es: "Con cita previa" } },
+  { name: { en: "Sham Center", ar: "شام سنتر", es: "Sham Center" }, city: { en: "Ramallah", ar: "رام الله", es: "Ramala" }, hours: { en: "By appointment", ar: "حسب المواعيد", es: "Con cita previa" } },
+  { name: { en: "Q Center", ar: "كيو سنتر", es: "Q Center" }, city: { en: "Rawabi", ar: "روابي", es: "Rawabi" }, hours: { en: "Walk-in", ar: "دخول مباشر", es: "Sin cita" } },
+] as const;
 
 export default async function Home() {
   const locale = await getLocaleFromCookies();
@@ -116,174 +99,94 @@ export default async function Home() {
     );
   }
 
-  const products = await getProducts();
-  const founderImageSrc =
-    process.env.NEXT_PUBLIC_MAIE_FOUNDER_IMAGE ??
-    "/maie-founder.jpg";
-  const coutureCards = coutureCollections.flatMap((card) => {
-    const cover = products.find((product) =>
-      product.mainImage && product.category?.toLowerCase().replaceAll(" ", "-") === card.slug,
-    );
-    if (!cover) return [];
-    return [{
-      slug: card.slug,
-      image: cover.mainImage,
-      label: locale === "ar" ? card.labelAr : locale === "es" ? card.labelEs : card.labelEn,
-      href: `/shop?category=${card.slug}`,
-    }];
-  });
-  const readyWearCards = READY_WEAR_CARDS.map((card) => {
-    const image =
-      products.find((product) => {
-        const productCategory = product.category?.toLowerCase().replaceAll(" ", "-");
-        if (!product.mainImage || productCategory !== "ready-to-wear") return false;
-        return matchesReadyWearSubtype(product, card.subtype);
-      })?.mainImage ?? null;
-
-    return {
-      slug: card.slug,
-      image,
-      label: locale === "ar" ? card.labelAr : locale === "es" ? card.labelEs : card.labelEn,
-      href: `/shop?category=ready-to-wear&label=${encodeURIComponent(
-        locale === "ar" ? card.labelAr : locale === "es" ? card.labelEs : card.labelEn,
-      )}&subtype=${encodeURIComponent(card.subtype)}`,
-    };
-  });
 
   return (
-    <div className="pb-16">
-      <section className="px-0 pt-0">
-        <div className="relative min-h-[100svh] overflow-hidden border-b border-[--line]">
-          <Image
-            src={heroImageSrc}
-            alt={t(locale, { en: "Maie Couture hero", ar: "صورة الغلاف", es: "Imagen principal de Maie Couture" })}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-center"
+    <div className={styles.homepage}>
+      <section aria-label={t(locale, { en: "Ivory archway campaign", ar: "حملة الأقواس العاجية", es: "Campaña entre arcos" })}>
+        <picture className={styles.hero}>
+          <source media="(max-width: 650px)" srcSet="/homepage/ivory-mobile-640.webp 640w, /homepage/ivory-mobile-1080.webp 1080w" sizes="100vw" />
+          <source media="(min-width: 651px)" srcSet="/homepage/ivory-wide-1280.webp 1280w, /homepage/ivory-wide-2560.webp 2560w" sizes="100vw" />
+          {/* The pre-cropped WebP assets give phones and desktops distinct art direction. */}
+          <img
+            src="/homepage/ivory-wide-1280.webp"
+            alt={t(locale, { en: "Two models in ivory and blush embroidered gowns amid stone archways", ar: "عارضتان بفساتين مطرزة باللونين العاجي والوردي بين الأقواس الحجرية", es: "Dos modelos con vestidos bordados en marfil y rosa entre arcos de piedra" })}
+            width={1280}
+            height={640}
+            fetchPriority="high"
+            loading="eager"
           />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.03),rgba(0,0,0,0.24))]" />
-        </div>
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-4 sm:px-6 lg:px-10">
-          <Link
-            href="/shop"
-            className="rounded-full bg-[--ink] px-6 py-3 text-[10px] tracking-[0.18em] uppercase text-white transition hover:opacity-90"
-          >
-            {t(locale, { en: "Shop Collection", ar: "تسوق التشكيلة", es: "Comprar coleccion" })}
-          </Link>
+        </picture>
+        <div className={styles.heroCopy}>
+          <h1>{t(locale, { en: "Discover the collection", ar: "اكتشفي التشكيلة", es: "Descubre la colección" })}</h1>
+          <Link className={styles.quietLink} href="/shop">{t(locale, { en: "Shop the collection", ar: "تسوقي التشكيلة", es: "Comprar la colección" })}</Link>
         </div>
       </section>
 
-      <ReadyToWearCarousel
-        title={t(locale, { en: "Shop the Collections", ar: "تسوّقي المجموعات", es: "Comprar por colección" })}
-        cards={[...coutureCards, ...readyWearCards]}
-      />
-
-      <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-10">
-        <p className="text-center font-[family-name:var(--font-display)] text-xl text-[--rose] sm:text-2xl">
-          {t(locale, {
-            en: "Where heritage meets modern sophistication",
-            ar: "حيث يلتقي التراث بالرقي العصري",
-            es: "Donde el patrimonio se encuentra con la sofisticacion moderna",
-          })}
-        </p>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-        <div className="grid gap-5 rounded-2xl border border-[--line] bg-white p-4 sm:p-5 lg:grid-cols-[0.9fr_1.1fr] lg:gap-6">
-          <div
-            className="aspect-[4/5] max-h-[28rem] overflow-hidden rounded-xl bg-[linear-gradient(180deg,#f3ede3_0%,#dfd2c3_100%)] bg-cover bg-center"
-            style={{ backgroundImage: `url(${founderImageSrc})` }}
-            aria-label={t(locale, { en: "Photo of Maie Salameh", ar: "صورة ماي سلامة", es: "Foto de Maie Salameh" })}
-          />
-
-          <div className="flex flex-col justify-center">
-            <p className="text-xs tracking-[0.24em] uppercase text-[--muted]">
-              {t(locale, { en: "Founder", ar: "نبذة", es: "Fundadora" })}
-            </p>
-            <h3 className="mt-2 font-[family-name:var(--font-display)] text-2xl text-[--ink] sm:text-[2rem]">
-              {t(locale, { en: "Maie Salameh", ar: "مي سلامة", es: "Maie Salameh" })}
-            </h3>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-[--muted]">
-              {t(locale, {
-                en: "A Palestinian designer from Ramallah blending traditional Palestinian embroidery with modern couture silhouettes, preserving heritage through refined contemporary pieces.",
-                ar: "مصممة فلسطينية من رام الله تجمع في تصاميمها بين تطريز فلسطين الأصيل والقصّات المعاصرة، لتقديم قطع تحافظ على الهوية وتعبّر عن القوة والجمال.",
-                es: "Disenadora palestina de Ramala que fusiona el bordado palestino tradicional con siluetas de alta costura contemporaneas, preservando el patrimonio en piezas refinadas.",
-              })}
-            </p>
-            <div className="mt-4">
-              <Link
-                href="/about"
-                className="inline-flex rounded-full border border-[--line] px-4 py-2 text-[10px] tracking-[0.16em] uppercase text-[--ink] transition hover:bg-[--stone]"
-              >
-                {t(locale, { en: "Read more", ar: "اقرئي المزيد", es: "Leer mas" })}
+      <section className={styles.collectionSection} aria-labelledby="homepage-collections">
+        <div className={styles.sectionHeading}>
+          <h2 id="homepage-collections">{t(locale, { en: "Explore the collections", ar: "استكشفي المجموعات", es: "Explora las colecciones" })}</h2>
+          <Link className={styles.quietLink} href="/shop">{t(locale, { en: "View all", ar: "عرض الكل", es: "Ver todo" })}</Link>
+        </div>
+        <div className={styles.collectionGrid}>
+          {COLLECTIONS.map((collection) => (
+            <article key={collection.category} className={styles.collectionCard}>
+              <Link href={`/shop?category=${collection.category}&label=${encodeURIComponent(t(locale, collection.label))}`}>
+                <Image className={styles.collectionPhoto} src={collection.image} width={collection.width} height={collection.height} alt={t(locale, collection.alt)} sizes="(max-width: 650px) 100vw, 33vw" unoptimized />
+                <div className={styles.collectionCaption}>
+                  <h3>{t(locale, collection.label)}</h3>
+                  <span className={styles.quietLink}>{t(locale, { en: "Discover", ar: "اكتشفي", es: "Descubrir" })}</span>
+                </div>
               </Link>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.story} aria-labelledby="homepage-founder">
+        <Image className={styles.storyPhoto} src="/homepage/founder.webp" width={1100} height={1650} alt={t(locale, { en: "Portrait of Maie Salameh in a green embroidered garment", ar: "صورة مي سلامة بثوب أخضر مطرز", es: "Retrato de Maie Salameh con una prenda verde bordada" })} sizes="(max-width: 650px) 90vw, 40vw" unoptimized />
+        <div className={styles.storyContent}>
+          <span className={styles.eyebrow}>{t(locale, { en: "Founder", ar: "المؤسسة", es: "Fundadora" })}</span>
+          <h2 id="homepage-founder">{t(locale, { en: "Maie Salameh", ar: "مي سلامة", es: "Maie Salameh" })}</h2>
+          <p>{t(locale, {
+            en: "A Palestinian designer from Ramallah blending traditional Palestinian embroidery with modern couture silhouettes, preserving heritage through refined contemporary pieces.",
+            ar: "مصممة فلسطينية من رام الله تجمع في تصاميمها بين تطريز فلسطين الأصيل والقصّات المعاصرة، لتقديم قطع تحافظ على الهوية وتعبّر عن القوة والجمال.",
+            es: "Diseñadora palestina de Ramala que fusiona el bordado palestino tradicional con siluetas de alta costura contemporáneas, preservando el patrimonio en piezas refinadas.",
+          })}</p>
+          <Link className={styles.quietLink} href="/about">{t(locale, { en: "Discover her story", ar: "اكتشفي حكايتها", es: "Descubre su historia" })}</Link>
+        </div>
+      </section>
+
+      <section className={styles.accessories} aria-labelledby="homepage-accessories">
+        <div className={styles.feature}>
+          <Image className={styles.featurePhoto} src="/homepage/accessories.webp" width={1284} height={1597} alt={t(locale, { en: "Juniper embroidered open-toe mules worn on desert rocks", ar: "حذاء مطرز مفتوح عند الأصابع بين الصخور الصحراوية", es: "Mules bordados de punta abierta entre rocas del desierto" })} sizes="(max-width: 650px) 100vw, 55vw" unoptimized />
+          <div className={styles.featureCopy}>
+            <h2 id="homepage-accessories">{t(locale, { en: "The finishing touches", ar: "اللمسات الأخيرة", es: "Los toques finales" })}</h2>
+            <div className={styles.categoryLinks}>
+              {ACCESSORIES.map((accessory) => (
+                <Link key={accessory.subtype} className={styles.quietLink} href={`/shop?category=accessories&subtype=${accessory.subtype}`}>{t(locale, accessory.label)}</Link>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-10 lg:py-4">
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <p className="text-xs tracking-[0.24em] uppercase text-[--muted]">
-            {t(locale, { en: "Visual Story", ar: "حكاية بصرية", es: "Historia visual" })}
-          </p>
+      <section className={styles.closing} aria-labelledby="homepage-boutiques">
+        <h2 id="homepage-boutiques">{t(locale, { en: "Visit our boutiques", ar: "زوري بوتيكاتنا", es: "Visita nuestras boutiques" })}</h2>
+        <p>{t(locale, { en: "Discover the Maie Couture experience in Ramallah and Rawabi.", ar: "اكتشفي تجربة ماي كوتور في رام الله وروابي.", es: "Descubre la experiencia de Maie Couture en Ramala y Rawabi." })}</p>
+        <div className={styles.locationGrid}>
+          {BOUTIQUES.map((boutique) => (
+            <div className={styles.location} key={boutique.name.en}>
+              <h3>{t(locale, boutique.name)}</h3>
+              <span>{t(locale, boutique.city)}</span>
+              <span>{t(locale, boutique.hours)}</span>
+            </div>
+          ))}
         </div>
-
-        <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="relative self-start overflow-hidden rounded-2xl border border-[--line]">
-            <div className="relative aspect-[4/5]">
-              <Image
-                src={FOUNDER_GALLERY_IMAGES[0]}
-                alt="Maie Couture visual 1"
-                fill
-                sizes="(min-width:1024px) 24vw, (min-width:640px) 48vw, 95vw"
-                className="object-cover object-center"
-              />
-            </div>
-          </div>
-
-          <div className="relative self-start overflow-hidden rounded-2xl border border-[--line]">
-            <div className="relative aspect-[4/5]">
-              <Image
-                src={FOUNDER_GALLERY_IMAGES[1]}
-                alt="Maie Couture visual 2"
-                fill
-                sizes="(min-width:1024px) 24vw, (min-width:640px) 48vw, 95vw"
-                className="object-cover object-center"
-              />
-            </div>
-          </div>
-
-          <div className="relative self-start overflow-hidden rounded-2xl border border-[--line] bg-black">
-            <div className="relative aspect-[4/5]">
-              <video
-                className="h-full w-full object-cover"
-                autoPlay
-                loop
-                muted
-                playsInline
-                preload="metadata"
-              >
-                <source src="/founder-media/founder-reel.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
-
-          <div className="relative self-start overflow-hidden rounded-2xl border border-[--line]">
-            <div className="relative aspect-[4/5]">
-              <Image
-                src={FOUNDER_GALLERY_IMAGES[3]}
-                alt="Maie Couture visual 3"
-                fill
-                sizes="(min-width:1024px) 24vw, (min-width:640px) 48vw, 95vw"
-                className="object-cover object-center"
-              />
-            </div>
-          </div>
+        <div className={styles.closingLinks}>
+          <Link className={styles.quietLink} href="/boutiques">{t(locale, { en: "Explore our boutiques", ar: "استكشفي بوتيكاتنا", es: "Explora nuestras boutiques" })}</Link>
+          <Link className={styles.quietLink} href="/contact">{t(locale, { en: "Book an appointment", ar: "احجزي موعداً", es: "Reserva una cita" })}</Link>
         </div>
       </section>
-
     </div>
   );
 }
