@@ -1,4 +1,4 @@
-import { catalogCoverUrl, catalogPhotoUrl } from "@/lib/catalog-photo";
+import { catalogCoverUrl, catalogPhotoUrl, catalogProductCoverUrl } from "@/lib/catalog-photo";
 import {
   Category,
   CyberSourceCompleteResponse,
@@ -114,7 +114,7 @@ function localizeProducts(products: ProductSummary[]) {
     .filter((product) => !HIDDEN_TRIAL_SLUGS.has(product.slug))
     .map((product) => ({
       ...product,
-      mainImage: product.mainImage ? catalogCoverUrl(product.mainImage) : null,
+      mainImage: catalogProductCoverUrl(product.slug, product.mainImage),
     }));
 }
 

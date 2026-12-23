@@ -7,6 +7,7 @@ import { getProducts } from "@/lib/api";
 import { ProductSummary } from "@/lib/types";
 import { getLocaleFromCookies } from "@/lib/i18n-server";
 import { Locale, t } from "@/lib/i18n-shared";
+import { catalogCoverUrl } from "@/lib/catalog-photo";
 
 type SearchParams = Promise<{
   category?: string;
@@ -216,15 +217,16 @@ function matchesSearchQuery(product: ProductSummary, q: string | undefined) {
   return terms.every((term) => text.includes(term));
 }
 
-function cardImageFor(products: ProductSummary[], category: string, subtype: string) {
-  const match = products.find((product) => {
+function cardImageFor(products: ProductSummary[], category: string, subtype?: string) {
+  const matches = products.filter((product) => {
     const productCategory = product.category?.toLowerCase().replaceAll(" ", "-");
     if (!product.mainImage || productCategory !== category) {
       return false;
     }
     return matchesSubtype(product, category, subtype);
   });
-  return match?.mainImage ?? null;
+  const preferred = matches.find((product) => product.mainImage && catalogCoverUrl(product.mainImage));
+  return preferred?.mainImage ?? matches[0]?.mainImage ?? null;
 }
 
 function hasProductsForCategory(products: ProductSummary[], category: string) {
@@ -424,12 +426,7 @@ export default async function ShopPage({
       ) : showShopHub ? (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visibleShopHubCards.map((card) => {
-            const image = products.find(
-              (product) =>
-                product.mainImage &&
-                product.category?.toLowerCase().replaceAll(" ", "-") ===
-                card.category,
-            )?.mainImage;
+            const image = cardImageFor(products, card.category);
             return (
               <Link
                 key={card.slug}
