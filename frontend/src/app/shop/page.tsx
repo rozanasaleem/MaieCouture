@@ -130,7 +130,7 @@ const SUBTYPE_TOKENS: Record<string, string[]> = {
     "كتب كتاب",
   ],
   "bridal:henna-dresses": ["henna", "حنة"],
-  "accessories:shoes": ["shoe", "heels", "sandal"],
+  "accessories:shoes": ["shoe", "shoes", "heel", "heels", "sandal", "sandals", "mule", "mules", "pump", "pumps"],
   "accessories:bags": ["bag", "handbag"],
   "accessories:clutches": ["clutch"],
   "accessories:scarves": ["scarf", "shawl"],
