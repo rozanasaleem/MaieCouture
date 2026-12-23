@@ -85,7 +85,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
     <header
       className={`top-0 z-40 ${
         isHomePath
-          ? "absolute inset-x-0 border-transparent bg-transparent"
+          ? "fixed inset-x-0 border-transparent bg-transparent"
           : "sticky border-b border-[--line] bg-[rgba(249,248,245,0.95)] backdrop-blur"
       }`}
     >
