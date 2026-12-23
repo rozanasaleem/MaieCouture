@@ -1,4 +1,4 @@
-import { catalogPhotoUrl } from "@/lib/catalog-photo";
+import { catalogCoverUrl, catalogPhotoUrl } from "@/lib/catalog-photo";
 import {
   Category,
   CyberSourceCompleteResponse,
@@ -104,7 +104,7 @@ export function getCategories() {
   return fetchJson<Category[]>("/public/categories", fallbackCategories).then((categories) =>
     categories.map((category) => ({
       ...category,
-      coverImage: category.coverImage ? catalogPhotoUrl(category.coverImage) : null,
+      coverImage: category.coverImage ? catalogCoverUrl(category.coverImage) : null,
     })),
   );
 }
@@ -114,7 +114,7 @@ function localizeProducts(products: ProductSummary[]) {
     .filter((product) => !HIDDEN_TRIAL_SLUGS.has(product.slug))
     .map((product) => ({
       ...product,
-      mainImage: product.mainImage ? catalogPhotoUrl(product.mainImage) : null,
+      mainImage: product.mainImage ? catalogCoverUrl(product.mainImage) : null,
     }));
 }
 

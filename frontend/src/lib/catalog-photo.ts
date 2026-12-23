@@ -17,3 +17,8 @@ export function catalogPhotoUrl(url: string): string | null {
   if (retiredWixPhotos.has(name)) return null;
   return localWixPhotos.has(name) ? `/catalog/wix/${name}.webp` : url;
 }
+
+export function catalogCoverUrl(url: string): string | null {
+  if (url.startsWith("/catalog/product-galleries/wix/")) return null;
+  return catalogPhotoUrl(url);
+}

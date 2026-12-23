@@ -50,7 +50,9 @@ export function ProductCard({
       href={`/product/${product.slug}`}
       className="group block overflow-hidden rounded-md border border-[--line] bg-[var(--panel)] shadow-[0_10px_30px_rgba(0,0,0,0.05)] transition duration-500 hover:-translate-y-0.5 hover:shadow-[0_18px_42px_rgba(0,0,0,0.08)]"
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-[linear-gradient(180deg,#f8f8f8_0%,#f2f2f2_52%,#e9e9e9_100%)]">
+      <div className={`relative aspect-[4/5] overflow-hidden ${product.mainImage
+        ? "bg-[linear-gradient(180deg,#f8f8f8_0%,#f2f2f2_52%,#e9e9e9_100%)]"
+        : "flex items-center justify-center bg-[#eee9e0]"}`}>
         {product.mainImage && (
           <CatalogImage
             src={product.mainImage}
@@ -59,12 +61,14 @@ export function ProductCard({
             className="object-cover object-center transition duration-500 group-hover:scale-[1.02]"
           />
         )}
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.04)_35%,rgba(0,0,0,0.22)_100%)]" />
-        <div className="absolute bottom-4 left-4 right-4">
-          <p className="text-[9px] tracking-[0.18em] uppercase text-white/80">
+        {product.mainImage && (
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.04)_35%,rgba(0,0,0,0.22)_100%)]" />
+        )}
+        <div className={product.mainImage ? "absolute bottom-4 left-4 right-4" : "px-5 text-center"}>
+          <p className={`text-[9px] tracking-[0.18em] uppercase ${product.mainImage ? "text-white/80" : "text-[--muted]"}`}>
             {product.category ?? "Maison"}
           </p>
-          <h3 className="mt-1 max-w-[13ch] font-[family-name:var(--font-display)] text-2xl leading-[0.96] text-white">
+          <h3 className={`mt-1 max-w-[13ch] font-[family-name:var(--font-display)] text-2xl ${product.mainImage ? "leading-[0.96] text-white" : "leading-[1.08] text-[--ink]"}`}>
             {product.name}
           </h3>
         </div>
